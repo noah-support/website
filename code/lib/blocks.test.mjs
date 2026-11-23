@@ -157,3 +157,16 @@ test("a form sends to the webhook unless told not to", () => {
   const warnings = pageWarnings([{ ...form, formName: "", targetPageId: "x", skipWebhook: true }]);
   assert.equal(warnings.some((warning) => warning.includes("HubSpot")), false);
 });
+
+test("a form hides from HubSpot collected forms unless told not to", () => {
+  const form = createBlock("form");
+  assert.equal(form.blockHubspotCollect, true);
+  const legacy = { ...form };
+  delete legacy.blockHubspotCollect;
+  const legacyParsed = parseBlocks([legacy]);
+  assert.equal(legacyParsed.ok, true);
+  if (legacyParsed.ok) assert.equal(legacyParsed.blocks[0].blockHubspotCollect, true);
+  const parsed = parseBlocks([{ ...form, blockHubspotCollect: false }]);
+  assert.equal(parsed.ok, true);
+  if (parsed.ok) assert.equal(parsed.blocks[0].blockHubspotCollect, false);
+});

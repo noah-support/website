@@ -207,6 +207,7 @@ export default function IndustryPartnerForm({
           <div className="industry-in mt-10">
             <GlassPane className="p-6 sm:p-10">
               <form
+                data-hs-do-not-collect="true"
                 onSubmit={onSubmit}
                 noValidate
                 className="relative grid grid-cols-1 gap-5 sm:grid-cols-2"

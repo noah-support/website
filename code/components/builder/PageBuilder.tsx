@@ -771,6 +771,20 @@ function FormInspector({
           </span>
         </span>
       </label>
+      <label className="flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          className="mt-1"
+          checked={block.blockHubspotCollect !== false}
+          onChange={(event) => onChange({ ...block, blockHubspotCollect: event.target.checked })}
+        />
+        <span>
+          Hide from HubSpot collected forms
+          <span className="mt-1 block font-body text-xs leading-relaxed text-noah-ink-dim">
+            Stops HubSpot from creating its own contact from this form. Turn off only if HubSpot should collect it too.
+          </span>
+        </span>
+      </label>
       <PageSelect
         label="After submit, open"
         value={block.targetPageId}

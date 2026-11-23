@@ -159,6 +159,7 @@ export default function ContactForm({
 
       <GlassPane className="p-6 sm:p-9">
         <form
+          data-hs-do-not-collect="true"
           onSubmit={onSubmit}
           noValidate
           className="relative flex flex-col gap-5"

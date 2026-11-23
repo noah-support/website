@@ -117,6 +117,7 @@ function SettingsDialog({
       }}
     >
       <form
+        data-hs-do-not-collect="true"
         method="dialog"
         className="flex max-h-[inherit] flex-col"
         onSubmit={(event) => {

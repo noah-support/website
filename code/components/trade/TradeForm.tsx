@@ -270,6 +270,7 @@ function TradeFormFields({
   return (
     <GlassPane tilt={!compact} className={compact ? "p-5 sm:p-6" : "p-6 sm:p-10"}>
       <form
+        data-hs-do-not-collect="true"
         onSubmit={onSubmit}
         noValidate
         className="trade-form-shell relative gap-4"

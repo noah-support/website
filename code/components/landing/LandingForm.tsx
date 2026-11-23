@@ -157,7 +157,10 @@ export default function LandingForm({
       {recaptchaSiteKey && !preview ? (
         <Script id="landing-recaptcha" src={`https://www.google.com/recaptcha/api.js?render=${recaptchaSiteKey}`} strategy="afterInteractive" />
       ) : null}
-      <form onSubmit={onSubmit} noValidate className="relative flex flex-col gap-5 rounded-3xl border border-noah-ink-hairline bg-white/40 p-6 sm:p-8">
+      <form
+        data-hs-do-not-collect={form.blockHubspotCollect === false ? undefined : "true"}
+        onSubmit={onSubmit}
+        noValidate className="relative flex flex-col gap-5 rounded-3xl border border-noah-ink-hairline bg-white/40 p-6 sm:p-8">
         <div className="contact-honeypot" aria-hidden="true">
           <label htmlFor={`${form.id}-website`}>Website</label>
           <input id={`${form.id}-website`} name="website" type="text" tabIndex={-1} autoComplete="off" />

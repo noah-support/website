@@ -127,6 +127,7 @@ export default function BlogIndex({
             Notes from interviewing, mapping, and shipping inside one department.
           </p>
           <form
+            data-hs-do-not-collect="true"
             className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center"
             onSubmit={(event) => event.preventDefault()}
           >

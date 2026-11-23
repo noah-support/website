@@ -46,6 +46,8 @@ export type SpacerBlock = { id: string; type: "spacer"; height: number };
 export const SPACER_MIN = 8;
 export const SPACER_MAX = 600;
 // skipWebhook: answers are stored, but never sent to n8n.
+// blockHubspotCollect: adds data-hs-do-not-collect so HubSpot's "Collected forms"
+// ignores this form. Missing on older saved blocks, which counts as true.
 export type FormBlock = {
   id: string;
   type: "form";
@@ -53,6 +55,7 @@ export type FormBlock = {
   targetPageId: string;
   formName: string;
   skipWebhook: boolean;
+  blockHubspotCollect: boolean;
 };
 export const SECTION_TEMPLATES = ["hero", "feature", "video", "compare", "process", "faq", "pricing", "proof", "cta"] as const;
 export type SectionTemplate = (typeof SECTION_TEMPLATES)[number];
@@ -170,6 +173,7 @@ export function starterBlocks(): Block[] {
       formName: "",
       targetPageId: "",
       skipWebhook: false,
+      blockHubspotCollect: true,
       steps: [
         {
           id: newId(),
@@ -357,6 +361,7 @@ export function createBlock(type: Block["type"]): Block | null {
         formName: "",
         targetPageId: "",
         skipWebhook: false,
+        blockHubspotCollect: true,
         steps: [{ id: newId(), title: "Your details", fields: [nameField(), field("email", "Email")] }],
       };
     default:
@@ -533,6 +538,7 @@ export function parseBlocks(input: unknown): { ok: true; blocks: Block[] } | { o
       formName: cleanText(raw.formName, 120),
       targetPageId: cleanText(raw.targetPageId, 80),
       skipWebhook: raw.skipWebhook === true,
+      blockHubspotCollect: raw.blockHubspotCollect !== false,
       steps: parsed.steps,
     });
   }
