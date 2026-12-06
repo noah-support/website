@@ -126,6 +126,14 @@ export async function deleteObject(key: string) {
   await storage.s3.send(new DeleteObjectCommand({ Bucket: storage.bucket, Key: key }));
 }
 
+export async function readAsset(key: string) {
+  const storage = client();
+  if (!storage) throw new Error("File storage is not configured.");
+  const result = await storage.s3.send(new GetObjectCommand({ Bucket: storage.bucket, Key: key }));
+  if (!result.Body) throw new Error("File not found.");
+  return Buffer.from(await result.Body.transformToByteArray());
+}
+
 export async function assetSize(key: string) {
   const storage = client();
   if (!storage) return null;

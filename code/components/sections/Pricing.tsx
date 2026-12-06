@@ -9,43 +9,34 @@ import GlassPane from "@/components/GlassPane";
 
 const PLANS = [
   {
-    name: "One-time",
-    price: "Single fee",
-    audience: "For single departments",
+    name: "Team",
+    price: "€80",
+    unit: "per monthly active user",
+    terms: "Starting at 50 users · Billed annually",
+    audience: "For departments and teams",
     features: [
-      "~10 personalised AI opportunities",
+      "Everything included, no add-ons",
+      "Personalised AI opportunities per employee",
       "Results within 24 hours",
-      "Max 20 employee interviews",
     ],
-    cta: "Get started now",
-    href: "/book",
+    cta: "Start now",
+    href: "https://hub.noah.support/sign-up",
     highlighted: false,
   },
   {
     name: "Enterprise",
-    price: "Custom Pricing",
+    price: "On Request",
+    unit: "",
+    terms: "Volume pricing available · Billed annually",
     audience: "For organisations going all in on AI",
     features: [
+      "Everything included, no add-ons",
       "Continuously updated AI opportunities",
-      "Unlimited employee interviews",
       "Real-world examples from 10,000+ proven cases",
     ],
-    cta: "Get started now",
+    cta: "Contact sales",
     href: "/book",
     highlighted: true,
-  },
-  {
-    name: "Partner",
-    price: "Pay/project",
-    audience: "For consultants and agencies",
-    features: [
-      "Run AI discovery at your clients in hours, not months",
-      "White-labeled environment per client",
-      "Customizable interviews & output",
-    ],
-    cta: "Contact us",
-    href: "/industry/agencies",
-    highlighted: false,
   },
 ];
 
@@ -109,27 +100,27 @@ export default function Pricing() {
           Pricing
         </p>
         <h2 className="mt-4 font-display text-4xl tracking-tight sm:text-5xl">
-          Three ways to start.
+          One price. Everything included.
         </h2>
         <p className="mt-5 font-body text-noah-ink-dim sm:text-lg">
-          One department, the whole organisation, or the work you run for
-          clients.
+          Simple, transparent pricing. You only pay for people who actually use
+          Noah.
         </p>
       </div>
       <div
-        className="grid w-full max-w-6xl grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-8 lg:grid-cols-3"
+        className="grid w-full max-w-4xl grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-8"
         style={{ perspective: "1400px" }}
       >
-        {PLANS.map((plan, index) => (
-          <div
-            data-plan
-            key={plan.name}
-            className={`h-full ${index === 2 ? "sm:col-span-2 lg:col-span-1" : ""}`}
-          >
+        {PLANS.map((plan) => (
+          <div data-plan key={plan.name} className="h-full">
             <PricingCard {...plan} />
           </div>
         ))}
       </div>
+      <p className="-mt-4 max-w-2xl text-center font-body text-xs text-noah-ink-dim">
+        A monthly active user is defined as someone who logs in or interacts
+        with the platform for that month.
+      </p>
       <a
         href={COMPANY.demoUrl}
         target="_blank"
@@ -145,6 +136,8 @@ export default function Pricing() {
 function PricingCard({
   name,
   price,
+  unit,
+  terms,
   audience,
   features,
   cta,
@@ -156,8 +149,12 @@ function PricingCard({
       <span className="font-display text-sm text-noah-orange">{name}</span>
       <p className="mt-3 font-display text-3xl tracking-tight text-noah-ink">
         {price}
+        <span className="ml-2 font-body text-sm tracking-normal text-noah-ink-dim">
+          {unit}
+        </span>
       </p>
-      <p className="mt-1 font-body text-xs text-noah-ink-dim">{audience}</p>
+      <p className="mt-1 font-body text-xs text-noah-ink-dim">{terms}</p>
+      <p className="mt-4 font-body text-sm text-noah-ink">{audience}</p>
       <ul className="mt-6 flex flex-col gap-3">
         {features.map((feature) => (
           <li

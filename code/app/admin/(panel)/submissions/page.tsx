@@ -1,3 +1,4 @@
+import DeleteSubmission from "@/components/admin/DeleteSubmission";
 import FlowSelect from "@/components/admin/FlowSelect";
 import { listFlows, listSubmissions } from "@/lib/flows";
 
@@ -7,11 +8,11 @@ function answersOf(value: unknown) {
   if (!Array.isArray(value)) return [];
   return value.flatMap((item) => {
     if (typeof item !== "object" || item === null) return [];
-    const record = item as { label?: unknown; value?: unknown };
+    const record = item as { label?: unknown; value?: unknown; fileId?: unknown };
     const label = String(record.label ?? "");
     const answer = String(record.value ?? "");
     if (!label || !answer) return [];
-    return [{ label, answer }];
+    return [{ label, answer, fileId: typeof record.fileId === "string" ? record.fileId : "" }];
   });
 }
 
@@ -57,13 +58,42 @@ export default async function SubmissionsPage({
                 {submission.page.title}
               </p>
               <dl className="mt-2 grid gap-1">
-                {answersOf(submission.answers).map((answer) => (
-                  <div key={answer.label} className="grid gap-1 sm:grid-cols-[10rem_1fr]">
-                    <dt className="text-sm text-noah-ink-dim">{answer.label}</dt>
-                    <dd className="text-sm whitespace-pre-wrap">{answer.answer}</dd>
-                  </div>
-                ))}
+                {answersOf(submission.answers).map((answer) => {
+                  const file = answer.fileId ? submission.files.find((item) => item.id === answer.fileId) : undefined;
+                  return (
+                    <div key={`${answer.label}-${answer.fileId}`} className="grid gap-1 sm:grid-cols-[10rem_1fr]">
+                      <dt className="text-sm text-noah-ink-dim">{answer.label}</dt>
+                      <dd className="text-sm whitespace-pre-wrap">
+                        {file ? (
+                          <span className="flex flex-col gap-2">
+                            <a
+                              href={`/api/admin/submissions/files/${file.id}`}
+                              target="_blank"
+                              rel="noopener"
+                              className="w-fit underline"
+                            >
+                              {file.filename}
+                            </a>
+                            {file.mime.startsWith("image/") ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={`/api/admin/submissions/files/${file.id}`}
+                                alt={file.filename}
+                                className="max-h-56 w-fit rounded-xl border border-noah-ink-hairline"
+                              />
+                            ) : null}
+                          </span>
+                        ) : (
+                          answer.answer
+                        )}
+                      </dd>
+                    </div>
+                  );
+                })}
               </dl>
+              <div className="mt-3">
+                <DeleteSubmission id={submission.id} hasFiles={submission.files.length > 0} />
+              </div>
             </li>
           ))}
         </ul>

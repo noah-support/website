@@ -4,6 +4,7 @@ import Script from "next/script";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { emailFieldError, splitFieldIds, type FormBlock } from "@/lib/blocks";
+import { acceptAttribute, acceptLabel, allowedTypes, fileExtension, formatBytes } from "@/lib/fileTypes";
 import { readUtm } from "@/lib/utm";
 
 type RecaptchaApi = {
@@ -45,6 +46,8 @@ export default function LandingForm({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState("");
   const [sending, setSending] = useState(false);
+  const [uploading, setUploading] = useState<Record<string, boolean>>({});
+  const [fileNames, setFileNames] = useState<Record<string, string>>({});
   const current = form.steps[step] ?? form.steps[0];
   const last = step >= form.steps.length - 1;
 
@@ -58,6 +61,42 @@ export default function LandingForm({
     });
   }
 
+  async function chooseFile(field: FormBlock["steps"][number]["fields"][number], file: File | undefined) {
+    if (!file) return;
+    if (!allowedTypes(field.accept).has(fileExtension(file.name))) {
+      setFieldErrors((prev) => ({ ...prev, [field.id]: `Use one of: ${acceptLabel(field.accept)}.` }));
+      return;
+    }
+    if (file.size > field.maxMb * 1024 * 1024) {
+      setFieldErrors((prev) => ({ ...prev, [field.id]: `Files need to be under ${field.maxMb} MB.` }));
+      return;
+    }
+    if (preview) {
+      setFieldErrors((prev) => ({ ...prev, [field.id]: "This is a preview. Uploads are off." }));
+      return;
+    }
+    setUploading((prev) => ({ ...prev, [field.id]: true }));
+    setValue(field.id, "");
+    try {
+      const body = new FormData();
+      body.set("pageId", pageId);
+      body.set("fieldId", field.id);
+      body.set("file", file);
+      const response = await fetch(`/api/f/${flowSlug}/upload`, { method: "POST", body });
+      const result = (await response.json()) as { id?: string; error?: string };
+      if (!response.ok || !result.id) throw new Error(result.error || "We could not upload that. Try again.");
+      setFileNames((prev) => ({ ...prev, [field.id]: `${file.name} (${formatBytes(file.size)})` }));
+      setValue(field.id, result.id);
+    } catch (error) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        [field.id]: error instanceof Error ? error.message : "We could not upload that. Try again.",
+      }));
+    } finally {
+      setUploading((prev) => ({ ...prev, [field.id]: false }));
+    }
+  }
+
   function currentErrors() {
     const errors: Record<string, string> = {};
     for (const field of current.fields) {
@@ -69,6 +108,11 @@ export default function LandingForm({
         continue;
       }
       const value = values[field.id] ?? "";
+      if (field.type === "file") {
+        if (uploading[field.id]) errors[field.id] = "Wait for the upload to finish.";
+        else if (field.required && !value) errors[field.id] = "Upload a file.";
+        continue;
+      }
       if (field.required && (field.type === "checkbox" ? value !== "yes" : !value.trim())) {
         errors[field.id] = "This is required.";
       } else if (field.type === "email" && value.trim()) {
@@ -226,7 +270,28 @@ export default function LandingForm({
                     {field.label}
                     {field.required ? " *" : ""}
                   </label>
-                  {field.type === "textarea" ? (
+                  {field.type === "file" ? (
+                    <>
+                      <input
+                        id={inputId}
+                        type="file"
+                        accept={acceptAttribute(field.accept)}
+                        className="contact-input"
+                        onChange={(event) => {
+                          void chooseFile(field, event.target.files?.[0]);
+                          event.target.value = "";
+                        }}
+                        aria-invalid={Boolean(error)}
+                      />
+                      <p className="font-body text-xs text-noah-ink-dim">
+                        {uploading[field.id]
+                          ? "Uploading…"
+                          : values[field.id]
+                            ? `Attached: ${fileNames[field.id]}`
+                            : `${acceptLabel(field.accept)}. Max ${field.maxMb} MB.`}
+                      </p>
+                    </>
+                  ) : field.type === "textarea" ? (
                     <textarea
                       id={inputId}
                       className="contact-input contact-textarea"

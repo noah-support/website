@@ -1,4 +1,6 @@
-export const FIELD_TYPES = ["text", "email", "phone", "textarea", "select", "checkbox"] as const;
+import { clampMaxMb, DEFAULT_FILE_CATEGORIES, DEFAULT_MAX_MB, isFileCategory, type FileCategory } from "./fileTypes.ts";
+
+export const FIELD_TYPES = ["text", "email", "phone", "textarea", "select", "checkbox", "file"] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 
 // Where an answer lands in the webhook body. "" picks a target from the type and label.
@@ -29,6 +31,9 @@ export type FormField = {
   mapTo: FieldTarget;
   // Email only: accept public domains such as gmail.com.
   allowPublicEmail: boolean;
+  // File only: allowed kinds of file and the size limit in MB.
+  accept: FileCategory[];
+  maxMb: number;
 };
 
 export type FormStep = {
@@ -84,7 +89,7 @@ export type SectionBlock = {
 };
 export type Block = HeadingBlock | TextBlock | ImageBlock | ButtonBlock | PdfBlock | SpacerBlock | FormBlock | SectionBlock;
 
-export type StoredAnswer = { fieldId: string; label: string; value: string; key?: AnswerKey };
+export type StoredAnswer = { fieldId: string; label: string; value: string; key?: AnswerKey; fileId?: string };
 
 const BLOCK_TYPES = ["heading", "text", "image", "button", "pdf", "spacer", "form", "section"] as const;
 const MAX_BLOCKS = 40;
@@ -128,7 +133,13 @@ function field(type: FieldType, label: string, options: string[] = []): FormFiel
     split: false,
     mapTo: "",
     allowPublicEmail: false,
+    accept: [...DEFAULT_FILE_CATEGORIES],
+    maxMb: DEFAULT_MAX_MB,
   };
+}
+
+export function newField(): FormField {
+  return { ...field("text", "New field"), required: false };
 }
 
 export function nameField(): FormField {
@@ -156,7 +167,7 @@ export function fieldTarget(item: Pick<FormField, "type" | "label" | "mapTo">): 
   if (item.mapTo) return item.mapTo;
   if (item.type === "email") return "email";
   if (item.type === "phone") return "phone";
-  if (item.type === "checkbox") return "other";
+  if (item.type === "checkbox" || item.type === "file") return "other";
   const label = item.label.trim().toLowerCase();
   for (const [pattern, key] of LABEL_TARGETS) {
     if (pattern.test(label)) return key;
@@ -653,6 +664,11 @@ function parseField(
   const mapTo = FIELD_TARGETS.some((target) => target.value === raw.mapTo) ? (raw.mapTo as FieldTarget) : "";
   const split = type === "text" && raw.split === true;
   const allowPublicEmail = type === "email" && raw.allowPublicEmail === true;
+  let accept: FileCategory[] = [...DEFAULT_FILE_CATEGORIES];
+  if (type === "file") {
+    accept = Array.isArray(raw.accept) ? [...new Set(raw.accept.filter(isFileCategory))] : [];
+    if (accept.length === 0) return { ok: false, error: "Choose at least one file type for the upload." };
+  }
   return {
     ok: true,
     field: {
@@ -664,6 +680,8 @@ function parseField(
       split,
       mapTo: split ? "" : mapTo,
       allowPublicEmail,
+      accept,
+      maxMb: clampMaxMb(type === "file" ? raw.maxMb : DEFAULT_MAX_MB),
     },
   };
 }
@@ -786,6 +804,12 @@ export function validateAnswers(
         const checked = value === "yes";
         if (item.required && !checked) fieldErrors[item.id] = "This is required.";
         answers.push({ fieldId: item.id, label: item.label, value: checked ? "yes" : "", key });
+        continue;
+      }
+      if (item.type === "file") {
+        // The value is an upload id. The submit route checks it against the stored upload.
+        if (item.required && !value) fieldErrors[item.id] = "Upload a file.";
+        answers.push({ fieldId: item.id, label: item.label, value, key, fileId: value || undefined });
         continue;
       }
       if (item.required && !value) {

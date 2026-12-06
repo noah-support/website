@@ -165,6 +165,7 @@ export function landingFormName(slug: string) {
   return `landing_${cleaned || "flow"}`;
 }
 
+export type LandingFile = { label: string; filename: string; url: string };
 type LandingAnswer = { label: string; value: string; key?: string };
 
 function answerKey(answer: LandingAnswer): SchemaKey | undefined {
@@ -193,10 +194,12 @@ export function buildLandingPayload(
   slug: string,
   answers: LandingAnswer[],
   utm: unknown,
-  formName = ""
+  formName = "",
+  files: LandingFile[] = []
 ) {
   const name = formName.trim() || landingFormName(slug);
   return {
+    files,
     fields: mapLandingAnswers(answers),
     form_name: name,
     lead_source: "Inbound",
@@ -211,9 +214,10 @@ export async function submitLandingForm(
   slug: string,
   answers: LandingAnswer[],
   utm: unknown = {},
-  formName = ""
+  formName = "",
+  files: LandingFile[] = []
 ) {
-  const payload = buildLandingPayload(slug, answers, utm, formName);
+  const payload = buildLandingPayload(slug, answers, utm, formName, files);
   if (capturesDisabled()) {
     console.info(`[submitForm] ${payload.form_name} capture skipped`);
     return;
