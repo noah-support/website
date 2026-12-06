@@ -1,5 +1,6 @@
 import Link from "next/link";
 import DeleteFlow from "@/components/admin/DeleteFlow";
+import PublishedFilter from "@/components/admin/PublishedFilter";
 import { createFlowAction, duplicateFlowAction, setTshirtsAction } from "@/lib/adminActions";
 import { listFlows } from "@/lib/flows";
 import { tshirtsFlowId } from "@/lib/settings";
@@ -9,9 +10,10 @@ export const metadata = { title: "Flows" };
 export default async function FlowsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; published?: string }>;
 }) {
-  const { error } = await searchParams;
+  const { error, published } = await searchParams;
+  const onlyPublished = published === "1";
   const flows = await listFlows();
   const tshirtsId = flows ? await tshirtsFlowId() : "";
   const tshirts = flows?.find((flow) => flow.id === tshirtsId) ?? null;
@@ -74,8 +76,10 @@ export default async function FlowsPage({
       ) : flows.length === 0 ? (
         <p className="font-body text-sm text-noah-ink-dim">No flows yet.</p>
       ) : (
+        <>
+        <PublishedFilter checked={onlyPublished} />
         <ul className="flex flex-col">
-          {flows.map((flow) => (
+          {flows.filter((flow) => !onlyPublished || flow.published).map((flow) => (
             <li key={flow.id} className="flex flex-wrap items-center justify-between gap-4 border-t border-noah-ink-hairline py-4">
               <div>
                 <p className="font-display text-2xl text-noah-ink">{flow.name}</p>
@@ -103,6 +107,7 @@ export default async function FlowsPage({
             </li>
           ))}
         </ul>
+        </>
       )}
     </main>
   );

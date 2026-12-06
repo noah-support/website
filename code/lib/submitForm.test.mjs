@@ -155,3 +155,11 @@ test("old answers without a key join first and last name by label", () => {
   assert.equal(fields.name, "Jane Doe");
   assert.equal(fields.other, "");
 });
+
+test("landing payload carries file links", () => {
+  const files = [{ label: "CV", filename: "cv.pdf", url: "https://x.test/api/submission-files/t" }];
+  const payload = buildLandingPayload("flow", [{ label: "CV", value: files[0].url }], {}, "", files);
+  assert.deepEqual(payload.files, files);
+  assert.equal(payload.fields.other, `CV: ${files[0].url}`);
+  assert.deepEqual(buildLandingPayload("flow", [], {}).files, []);
+});

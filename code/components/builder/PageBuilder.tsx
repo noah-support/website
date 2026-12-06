@@ -26,6 +26,7 @@ import {
   FIELD_TARGETS,
   fieldTarget,
   formBlock,
+  newField,
   newId,
   pageWarnings,
   SECTION_CATALOG,
@@ -42,6 +43,7 @@ import {
   SPACER_MIN,
   spacerHeight,
 } from "@/lib/blocks";
+import { FILE_CATEGORIES, MAX_FILE_MB, clampMaxMb, type FileCategory } from "@/lib/fileTypes";
 
 const INSERTS: { type: Block["type"]; label: string }[] = [
   { type: "heading", label: "Heading" },
@@ -815,7 +817,7 @@ function FormInspector({
             onClick={() =>
               updateStep(step.id, {
                 ...step,
-                fields: [...step.fields, { id: newId(), type: "text", label: "New field", required: false, options: [], split: false, mapTo: "", allowPublicEmail: false }],
+                fields: [...step.fields, newField()],
               })
             }
           >
@@ -843,7 +845,7 @@ function FormInspector({
               {
                 id: newId(),
                 title: `Step ${block.steps.length + 1}`,
-                fields: [{ id: newId(), type: "text", label: "New field", required: false, options: [], split: false, mapTo: "", allowPublicEmail: false }],
+                fields: [newField()],
               },
             ],
           })
@@ -888,6 +890,7 @@ function FieldEditor({
           <option value="textarea">Long text</option>
           <option value="select">Dropdown</option>
           <option value="checkbox">Checkbox</option>
+          <option value="file">File upload</option>
         </select>
       </label>
       <label className="flex items-center gap-2 text-sm">
@@ -918,7 +921,45 @@ function FieldEditor({
           Separate name fields
         </label>
       ) : null}
-      {field.split ? (
+      {field.type === "file" ? (
+        <>
+          <fieldset className="flex flex-col gap-1 text-sm">
+            <legend className="mb-1">Allowed files</legend>
+            {FILE_CATEGORIES.map((category) => (
+              <label key={category.value} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={field.accept.includes(category.value)}
+                  onChange={(event) => {
+                    const accept: FileCategory[] = event.target.checked
+                      ? [...field.accept, category.value]
+                      : field.accept.filter((item) => item !== category.value);
+                    onChange({ ...field, accept });
+                  }}
+                />
+                {category.label}
+              </label>
+            ))}
+            {field.accept.length === 0 ? (
+              <p className="text-xs text-noah-orange">Choose at least one type.</p>
+            ) : null}
+          </fieldset>
+          <label className="flex flex-col gap-2 text-sm">
+            Max size (MB, up to {MAX_FILE_MB})
+            <input
+              type="number"
+              min={1}
+              max={MAX_FILE_MB}
+              className="contact-input"
+              value={field.maxMb}
+              onChange={(event) => onChange({ ...field, maxMb: clampMaxMb(event.target.value) })}
+            />
+          </label>
+          <p className="font-body text-xs leading-relaxed text-noah-ink-dim">
+            Files are stored privately. The webhook gets a link to each file. Other file types are refused.
+          </p>
+        </>
+      ) : field.split ? (
         <p className="font-body text-xs leading-relaxed text-noah-ink-dim">
           Shows First name and Last name. HubSpot gets both joined as the name.
         </p>

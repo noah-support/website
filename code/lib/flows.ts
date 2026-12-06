@@ -15,6 +15,7 @@ import {
 } from "@/lib/blocks";
 import { getPrisma } from "@/lib/db";
 import { clearTshirtsFlow } from "@/lib/settings";
+import { deleteObject } from "@/lib/storage";
 
 function randomPageSlug() {
   return randomBytes(8).toString("hex");
@@ -206,8 +207,25 @@ export async function deleteFlow(id: string, confirmation: string) {
     return { ok: false as const, error: `Type “${flow.name}” to delete this flow.` };
   }
   await clearTshirtsFlow(flow.id);
+  const files = await prisma.submissionFile.findMany({ where: { flowId: flow.id }, select: { id: true, key: true } });
   await prisma.flow.delete({ where: { id: flow.id } });
+  await removeFiles(prisma, files);
   return { ok: true as const };
+}
+
+async function removeFiles(prisma: NonNullable<ReturnType<typeof getPrisma>>, files: { id: string; key: string }[]) {
+  for (const file of files) {
+    await deleteObject(file.key).catch((error) => console.error("[storage] delete failed:", error));
+  }
+  await prisma.submissionFile.deleteMany({ where: { id: { in: files.map((file) => file.id) } } });
+}
+
+export async function deleteSubmission(id: string) {
+  const prisma = getPrisma();
+  if (!prisma) return;
+  const files = await prisma.submissionFile.findMany({ where: { submissionId: id }, select: { id: true, key: true } });
+  await prisma.submission.deleteMany({ where: { id } });
+  await removeFiles(prisma, files);
 }
 
 export async function deletePage(pageId: string) {
@@ -217,7 +235,12 @@ export async function deletePage(pageId: string) {
   if (!page) return;
   const count = await prisma.page.count({ where: { flowId: page.flowId } });
   if (count <= 1) return;
+  const files = await prisma.submissionFile.findMany({
+    where: { submission: { pageId } },
+    select: { id: true, key: true },
+  });
   await prisma.page.delete({ where: { id: pageId } });
+  await removeFiles(prisma, files);
   const remaining = await prisma.page.findMany({
     where: { flowId: page.flowId },
     orderBy: { position: "asc" },
@@ -280,7 +303,11 @@ export async function listSubmissions(flowId?: string) {
     where: flowId ? { flowId } : undefined,
     orderBy: { createdAt: "desc" },
     take: 100,
-    include: { flow: { select: { name: true, slug: true } }, page: { select: { title: true } } },
+    include: {
+      flow: { select: { name: true, slug: true } },
+      page: { select: { title: true } },
+      files: { select: { id: true, filename: true, mime: true, size: true } },
+    },
   });
 }
 

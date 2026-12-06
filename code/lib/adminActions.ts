@@ -7,12 +7,14 @@ import {
   createFlow,
   deleteFlow,
   deletePage,
+  deleteSubmission,
   duplicateFlow,
   movePage,
   setFormTarget,
   setPublished,
   updateFlow,
 } from "@/lib/flows";
+import { revalidatePath } from "next/cache";
 import { setTshirtsFlow } from "@/lib/settings";
 
 export async function login(_state: { error: string }, formData: FormData) {
@@ -105,4 +107,10 @@ export async function setFormTargetAction(formData: FormData) {
   const flowId = String(formData.get("flowId") ?? "");
   await setFormTarget(pageId, String(formData.get("targetPageId") ?? ""));
   redirect(`/admin/flows/${flowId}`);
+}
+
+export async function deleteSubmissionAction(formData: FormData) {
+  await requireAdmin();
+  await deleteSubmission(String(formData.get("id") ?? ""));
+  revalidatePath("/admin/submissions");
 }

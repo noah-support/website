@@ -170,3 +170,14 @@ test("a form hides from HubSpot collected forms unless told not to", () => {
   assert.equal(parsed.ok, true);
   if (parsed.ok) assert.equal(parsed.blocks[0].blockHubspotCollect, false);
 });
+
+test("a file field needs a type and carries a size limit", () => {
+  const form = createBlock("form");
+  if (!form || form.type !== "form") return;
+  const file = { ...form.steps[0].fields[0], id: "f1", type: "file", split: false, accept: ["pdf"], maxMb: 999 };
+  const parsed = parseBlocks([{ ...form, steps: [{ ...form.steps[0], fields: [file] }] }]);
+  assert.equal(parsed.ok, true);
+  if (parsed.ok) assert.equal(parsed.blocks[0].steps[0].fields[0].maxMb, 25);
+  const none = parseBlocks([{ ...form, steps: [{ ...form.steps[0], fields: [{ ...file, accept: [] }] }] }]);
+  assert.equal(none.ok, false);
+});

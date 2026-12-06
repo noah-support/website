@@ -46,9 +46,27 @@ model Submission {
   page      Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
   answers   Json
   createdAt DateTime @default(now()) @map("created_at")
+  files     SubmissionFile[]
 
   @@index([flowId, createdAt])
   @@map("submissions")
+}
+
+// A file uploaded through a form field. submissionId stays null until the form is sent.
+model SubmissionFile {
+  id           String      @id @default(cuid())
+  key          String      @unique
+  filename     String
+  mime         String
+  size         Int
+  flowId       String      @map("flow_id")
+  submissionId String?     @map("submission_id")
+  submission   Submission? @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  createdAt    DateTime    @default(now()) @map("created_at")
+
+  @@index([submissionId])
+  @@index([createdAt])
+  @@map("submission_files")
 }
 
 model Asset {
