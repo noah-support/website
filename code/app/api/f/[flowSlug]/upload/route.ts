@@ -4,6 +4,7 @@ import { formBlock } from "@/lib/blocks";
 import { getPrisma } from "@/lib/db";
 import { allowedTypes, fileExtension } from "@/lib/fileTypes";
 import { getPublishedFlow, readBlocks } from "@/lib/flows";
+import { verifyRecaptchaToken } from "@/lib/recaptcha";
 import { deleteObject, putAsset } from "@/lib/storage";
 
 export const runtime = "nodejs";
@@ -22,7 +23,7 @@ async function sweepOrphans(prisma: NonNullable<ReturnType<typeof getPrisma>>) {
   }
 }
 
-// multipart: pageId, fieldId, file. Returns the upload id the form sends with its answers.
+// multipart: pageId, fieldId, file, recaptchaToken. Returns the upload id the form sends with its answers.
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ flowSlug: string }> }
@@ -42,6 +43,9 @@ export async function POST(
   const form = page ? formBlock(readBlocks(page.blocks)) : null;
   const field = form?.steps.flatMap((step) => step.fields).find((item) => item.id === String(data.get("fieldId") ?? ""));
   if (!flow || !field || field.type !== "file") return Response.json({ error: "This form is closed." }, { status: 404 });
+
+  const captcha = await verifyRecaptchaToken(String(data.get("recaptchaToken") ?? ""), "upload");
+  if (!captcha.ok) return Response.json({ error: captcha.error }, { status: 400 });
 
   const ext = fileExtension(file.name);
   const mime = allowedTypes(field.accept).get(ext);

@@ -82,6 +82,10 @@ export default function LandingForm({
       body.set("pageId", pageId);
       body.set("fieldId", field.id);
       body.set("file", file);
+      if (recaptchaSiteKey) {
+        const recaptcha = await waitForRecaptcha();
+        body.set("recaptchaToken", await recaptcha.execute(recaptchaSiteKey, { action: "upload" }));
+      }
       const response = await fetch(`/api/f/${flowSlug}/upload`, { method: "POST", body });
       const result = (await response.json()) as { id?: string; error?: string };
       if (!response.ok || !result.id) throw new Error(result.error || "We could not upload that. Try again.");

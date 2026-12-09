@@ -1,5 +1,6 @@
 import { sendTradeEmail } from "@/lib/sendContactEmail";
 import { verifyRecaptchaToken } from "@/lib/recaptcha";
+import { checkSpam, spamResponse } from "@/lib/spamCheck";
 import {
   parseTradePayload,
   validateTradePayload,
@@ -53,6 +54,21 @@ export async function POST(request: Request) {
   if (!captcha.ok) {
     return Response.json({ error: captcha.error }, { status: 400 });
   }
+
+  const spam = await checkSpam({
+    formName: "trade",
+    email: payload.email,
+    fullName: payload.name,
+    fields: {
+      Name: payload.name,
+      Email: payload.email,
+      Phone: payload.phone,
+      Company: payload.company,
+      "Deck link": payload.deckUrl,
+      Note: payload.note,
+    },
+  });
+  if (!spam.ok) return spamResponse(spam, { email: "email", name: "name" });
 
   let attachment:
     | { content: string; filename: string; type: string }

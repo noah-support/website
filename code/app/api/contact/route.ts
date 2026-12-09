@@ -5,6 +5,7 @@ import {
   validateContactPayload,
 } from "@/lib/contact";
 import { verifyRecaptchaToken } from "@/lib/recaptcha";
+import { checkSpam, spamResponse } from "@/lib/spamCheck";
 import { sendContactEmail } from "@/lib/sendContactEmail";
 import { submitForm } from "@/lib/submitForm";
 
@@ -32,6 +33,20 @@ export async function POST(request: Request) {
   if (!captcha.ok) {
     return Response.json({ error: captcha.error }, { status: 400 });
   }
+
+  const spam = await checkSpam({
+    formName: "form_contact",
+    email: payload.email,
+    fullName: payload.name,
+    fields: {
+      Name: payload.name,
+      Email: payload.email,
+      Phone: payload.phone,
+      Regarding: regardLabel(payload.regard),
+      Message: payload.message,
+    },
+  });
+  if (!spam.ok) return spamResponse(spam, { email: "email", name: "name" });
 
   after(() =>
     submitForm(
