@@ -6,7 +6,8 @@ import { submissionFileUrl } from "@/lib/fileLinks";
 import { grantFlowAccess } from "@/lib/flowAccess";
 import { getPublishedFlow, readBlocks } from "@/lib/flows";
 import { verifyRecaptchaToken } from "@/lib/recaptcha";
-import { submitLandingForm } from "@/lib/submitForm";
+import { checkSpam, flowSpamInput, spamResponse } from "@/lib/spamCheck";
+import { submitLandingForm, landingFormName } from "@/lib/submitForm";
 
 export const runtime = "nodejs";
 
@@ -48,6 +49,11 @@ export async function POST(
 
   const captcha = await verifyRecaptchaToken(String(raw.recaptchaToken ?? ""), "landing");
   if (!captcha.ok) return Response.json({ error: captcha.error }, { status: 400 });
+
+  // Every flow form gets the same spam checks, whatever fields it has.
+  const spamInput = flowSpamInput(form.formName.trim() || landingFormName(flow.slug), checked.answers);
+  const spam = await checkSpam(spamInput.input);
+  if (!spam.ok) return spamResponse(spam, spamInput.fieldIds);
 
   const prisma = getPrisma();
   if (!prisma) return Response.json({ error: "We could not send that just now. Try again." }, { status: 500 });

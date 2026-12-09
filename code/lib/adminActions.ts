@@ -1,6 +1,9 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { clearLoginFailures, loginLockedMinutes, recordLoginFailure } from "@/lib/loginLimit";
+import { verifyRecaptchaToken } from "@/lib/recaptcha";
 import { loginAdmin, logoutAdmin, requireAdmin } from "@/lib/adminAuth";
 import {
   addPage,
@@ -17,9 +20,25 @@ import {
 import { revalidatePath } from "next/cache";
 import { setTshirtsFlow } from "@/lib/settings";
 
+async function clientIp() {
+  const list = await headers();
+  return list.get("x-forwarded-for")?.split(",")[0]?.trim() || list.get("x-real-ip")?.trim() || "unknown";
+}
+
 export async function login(_state: { error: string }, formData: FormData) {
+  const ip = await clientIp();
+  const locked = loginLockedMinutes(ip);
+  if (locked) return { error: `Too many attempts. Try again in ${locked} min.` };
+
+  const captcha = await verifyRecaptchaToken(String(formData.get("recaptchaToken") ?? ""), "admin_login");
+  if (!captcha.ok) return { error: captcha.error };
+
   const result = await loginAdmin(String(formData.get("password") ?? ""));
-  if (!result.ok) return { error: result.error };
+  if (!result.ok) {
+    recordLoginFailure(ip);
+    return { error: result.error };
+  }
+  clearLoginFailures(ip);
   redirect("/admin");
 }
 
